@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>英文打字练习</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Courier New','PingFang SC','Microsoft YaHei',monospace;background:linear-gradient(145deg,#0f0c29,#302b63,#24243e);min-height:100vh;display:flex;justify-content:center;align-items:center;padding:16px;color:#fff}
+.container{background:rgba(255,255,255,0.06);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.12);border-radius:24px;padding:28px 24px;max-width:700px;width:100%;box-shadow:0 25px 50px rgba(0,0,0,0.5)}
+h1{font-size:22px;text-align:center;margin-bottom:6px;letter-spacing:2px}
+h1 span{background:linear-gradient(90deg,#f7971e,#ffd200);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.subtitle{text-align:center;font-size:12px;color:rgba(255,255,255,0.4);margin-bottom:18px}
+.stats{display:flex;justify-content:space-around;margin-bottom:18px}
+.stat-item{text-align:center}
+.stat-num{font-size:24px;font-weight:bold;display:block;line-height:1.2}
+.stat-label{font-size:11px;color:rgba(255,255,255,0.5)}
+.stat-num.correct{color:#4ade80}.stat-num.wrong{color:#f87171}.stat-num.wpm{color:#60a5fa}.stat-num.time{color:#fbbf24}
+.passage-box{background:rgba(0,0,0,0.35);border-radius:14px;padding:18px 16px;margin-bottom:14px;font-size:18px;line-height:1.8;min-height:140px;border:2px solid rgba(255,255,255,0.08);position:relative;overflow:hidden;letter-spacing:0.5px}
+.passage-box:focus-within{border-color:rgba(96,165,250,0.4)}
+.passage-text{word-break:break-word}
+.char{transition:color 0.08s}
+.char.pending{color:rgba(255,255,255,0.7)}
+.char.correct{color:#4ade80}
+.char.wrong{color:#f87171;background:rgba(248,113,113,0.2);border-radius:3px}
+.char.current{background:rgba(96,165,250,0.35);border-left:2px solid #60a5fa;border-radius:2px;animation:blink 0.9s step-end infinite}
+@keyframes blink{50%{border-color:transparent}}
+.hidden-input{position:absolute;opacity:0;width:100%;height:100%;top:0;left:0;cursor:text;font-size:16px;z-index:2}
+.bottom-bar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{background:rgba(255,255,255,0.08);color:#fff;border:1px solid rgba(255,255,255,0.15);padding:10px 20px;border-radius:12px;font-size:14px;cursor:pointer;transition:0.2s;font-family:inherit;flex:1;min-width:80px;text-align:center}
+.btn:hover{background:rgba(255,255,255,0.16)}
+.btn.primary{background:linear-gradient(135deg,#6366f1,#8b5cf6);border:none}
+.btn.primary:hover{background:linear-gradient(135deg,#4f46e5,#7c3aed)}
+.btn.success{background:linear-gradient(135deg,#10b981,#059669);border:none}
+.btn:disabled{opacity:0.35;cursor:not-allowed}
+.progress-bar{height:4px;background:rgba(255,255,255,0.1);border-radius:4px;margin:12px 0 14px;overflow:hidden}
+.progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#6366f1,#8b5cf6,#a78bfa);border-radius:4px;transition:width 0.15s}
+.lesson-selector{margin-bottom:14px}
+.lesson-selector select{width:100%;padding:10px 12px;background:rgba(0,0,0,0.35);color:#fff;border:1px solid rgba(255,255,255,0.12);border-radius:10px;font-size:14px;font-family:inherit;outline:none}
+.lesson-selector select:focus{border-color:rgba(96,165,250,0.4)}
+.lesson-selector option{background:#1e1b4b;color:#fff}
+.result-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);z-index:100;justify-content:center;align-items:center;padding:20px}
+.result-overlay.show{display:flex}
+.result-card{background:linear-gradient(145deg,#1e1b4b,#312e81);border:1px solid rgba(255,255,255,0.15);border-radius:24px;padding:32px 28px;max-width:380px;width:100%;text-align:center}
+.result-card h2{font-size:24px;margin-bottom:16px}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+.result-item{background:rgba(255,255,255,0.08);border-radius:12px;padding:12px}
+.result-item .num{font-size:28px;font-weight:bold;display:block}
+.result-item .lbl{font-size:12px;color:rgba(255,255,255,0.5)}
+.result-item .num.green{color:#4ade80}
+.result-item .num.red{color:#f87171}
+.result-item .num.blue{color:#60a5fa}
+.result-item .num.yellow{color:#fbbf24}
+.star-rating{font-size:36px;margin:8px 0 12px}
+.result-msg{font-size:14px;color:rgba(255,255,255,0.6);margin-bottom:16px}
+@media(max-width:480px){.container{padding:16px 14px}.passage-box{font-size:15px;padding:12px 10px;min-height:110px}.stat-num{font-size:20px}.btn{font-size:13px;padding:8px 12px}.result-card{padding:24px 18px}}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1> <span>英文打字练习</span></h1>
+  <p class="subtitle">边打边练 · 实时反馈 · 提升速度</p>
+  <div class="lesson-selector">
+    <select id="lessonSelect">
+      <option value="0"> 01 - 高考英语听力模拟(节选)</option>
+      <option value="1"> 02 - 日常生活:购物</option>
+      <option value="2"> 03 - 校园生活:新学期</option>
+      <option value="3"> 04 - 旅行与交通</option>
+      <option value="4"> 05 - 科技与未来</option>
+      <option value="5"> 06 - 环保与自然</option>
+      <option value="6"> 07 - 健康与运动</option>
+      <option value="7"> 08 - 名人名言精选</option>
+    </select>
+  </div>
+  <div class="stats">
+    <div class="stat-item"><span class="stat-num correct" id="correctCount">0</span><span class="stat-label">正确</span></div>
+    <div class="stat-item"><span class="stat-num wrong" id="wrongCount">0</span><span class="stat-label">错误</span></div>
+    <div class="stat-item"><span class="stat-num wpm" id="wpmDisplay">0</span><span class="stat-label">WPM</span></div>
+    <div class="stat-item"><span class="stat-num time" id="timerDisplay">0:00</span><span class="stat-label">用时</span></div>
+  </div>
+  <div class="passage-box" id="passageBox">
+    <div class="passage-text" id="passageText"></div>
+    <input type="text" class="hidden-input" id="hiddenInput" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="bottom-bar">
+    <button class="btn primary" id="startBtn">开始</button>
+    <button class="btn" id="resetBtn">重来</button>
+    <button class="btn success" id="skipBtn">跳过单词</button>
+  </div>
+</div>
+<div class="result-overlay" id="resultOverlay">
+  <div class="result-card">
+    <h2>练习完成!</h2>
+    <div class="star-rating" id="starRating">***</div>
+    <div class="result-grid">
+      <div class="result-item"><span class="num blue" id="resultWpm">0</span><span class="lbl">速度(WPM)</span></div>
+      <div class="result-item"><span class="num green" id="resultCorrect">0</span><span class="lbl">正确字符</span></div>
+      <div class="result-item"><span class="num red" id="resultWrong">0</span><span class="lbl">错误字符</span></div>
+      <div class="result-item"><span class="num yellow" id="resultAccuracy">0%</span><span class="lbl">正确率</span></div>
+    </div>
+    <p class="result-msg" id="resultMsg">继续加油!</p>
+    <button class="btn primary" id="resultAgainBtn">再来一次</button>
+    <button class="btn" id="resultCloseBtn" style="margin-top:8px;">关闭</button>
+  </div>
+</div>
+<script>
+var LESSONS = [
+"Woman Hello sir may I help you. Man Yes I am looking for a birthday gift for my mother. Woman What about this beautiful silk scarf. It is made in China and very popular this year. Man It looks nice but I am worried about the color. My mother prefers lighter colors. Woman We have white light blue and light pink in stock. Man The light blue one is perfect. How much is it. Woman It costs forty eight dollars. Man That is reasonable. I will take it. Woman Would you like me to wrap it as a gift for you. Man Yes please. Thank you very much.",
+"Shopping is a part of our daily life. When we go shopping we should always make a list first. This helps us remember what we need and avoid buying things we do not really need. It is also a good idea to compare prices at different stores before making a decision. Many people now shop online because it is fast and convenient. However you should be careful not to spend too much time on shopping websites. Set a budget and stick to it. Remember the best things in life are not things at all.",
+"A new semester is always exciting. Students return to school with fresh energy and new goals. The first day of school is usually about getting to know your teachers and classmates again. English class on Monday morning starts with a reading exercise. The teacher asks everyone to read aloud in turn. It is important to practice speaking English every day. Even fifteen minutes of reading aloud can improve your pronunciation and confidence. Do not be afraid to make mistakes. That is how we learn and grow.",
+"Traveling broadens the mind and enriches our experience. When planning a trip you should first decide on your destination and budget. There are many ways to travel such as by train plane bus or car. Each has its own advantages. For long distance travel taking a plane can save a lot of time. For short trips taking a train is comfortable and allows you to enjoy the scenery along the way. Always remember to check the weather forecast before you leave and pack accordingly. A well prepared trip is always more enjoyable.",
+"Technology is changing our lives at a surprising speed. Smartphones have become an essential part of our daily routine. We use them to communicate learn work and entertain ourselves. Artificial intelligence is another exciting development. It can help doctors diagnose diseases help farmers grow crops more efficiently and even help us learn new languages. However we should also think about the challenges that technology brings. How do we protect our privacy online. How do we make sure technology serves people fairly. These are important questions for the future.",
+"Protecting the environment is everyones responsibility. Small actions can make a big difference. For example turning off the lights when you leave a room saves energy. Using reusable bags instead of plastic bags helps reduce waste. Planting trees is another wonderful way to help our planet. Trees provide fresh air and make our world more beautiful. Remember we do not inherit the earth from our ancestors. We borrow it from our children. Let us work together to create a cleaner and greener world for future generations.",
+"Health is the most valuable thing we have. To stay healthy it is important to exercise regularly. You do not need to go to the gym every day. Even a thirty minute walk in the park can make a difference. Running swimming and cycling are also great forms of exercise. Eating a balanced diet is equally important. Try to eat more fruits and vegetables and drink plenty of water. Getting enough sleep is also essential for good health. A healthy lifestyle is not about being perfect. It is about making better choices every day.",
+"Great minds discuss ideas. Average minds discuss events. Small minds discuss people. Eleanor Roosevelt. The only way to do great work is to love what you do. Steve Jobs. Success is not final failure is not fatal. It is the courage to continue that counts. Winston Churchill. In the middle of every difficulty lies opportunity. Albert Einstein. Believe you can and you are halfway there. Theodore Roosevelt. The future belongs to those who believe in the beauty of their dreams. Eleanor Roosevelt. Keep your face to the sunshine and you cannot see a shadow. Helen Keller."
+];
+var st={lessonIdx:0,text:'',chars:[],pos:0,correctCount:0,wrongCount:0,totalTyped:0,isRunning:false,isFinished:false,startTime:null,timerInterval:null};
+var $=function(id){return document.getElementById(id)};
+var pt=$('passageText');
+var hi=$('hiddenInput');
+function ld(i){
+  st.lessonIdx=i;
+  st.text=LESSONS[i];
+  rs();
+}
+function rs(){
+  if(st.timerInterval){clearInterval(st.timerInterval);st.timerInterval=null;}
+  st.chars=st.text.split('').map(function(c){return{char:c,status:'pending'}});
+  st.pos=0;st.correctCount=0;st.wrongCount=0;st.totalTyped=0;
+  st.isRunning=false;st.isFinished=false;st.startTime=null;
+  rn();
+  $('correctCount').textContent='0';
+  $('wrongCount').textContent='0';
+  $('wpmDisplay').textContent='0';
+  $('timerDisplay').textContent='0:00';
+  $('progressFill').style.width='0%';
+  hi.value='';hi.disabled=true;
+  $('startBtn').textContent='开始';$('startBtn').disabled=false;
+  $('resultOverlay').classList.remove('show');
+}
+function rn(){
+  var html='';
+  for(var i=0;i<st.chars.length;i++){
+    var cls='char';
+    if(st.chars[i].status==='pending')cls+=' pending';
+    else if(st.chars[i].status==='correct')cls+=' correct';
+    else if(st.chars[i].status==='wrong')cls+=' wrong';
+    if(i===st.pos&&!st.isFinished)cls+=' current';
+    html+='<span class="'+cls+'">'+(st.chars[i].char===' '?' ':st.chars[i].char)+'</span>';
+  }
+  pt.innerHTML=html;
+  var el=pt.querySelector('.current');
+  if(el)el.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function sg(){
+  if(st.isRunning)return;
+  st.isRunning=true;st.isFinished=false;
+  st.startTime=Date.now();
+  hi.disabled=false;hi.focus();
+  $('startBtn').textContent='打字中...';$('startBtn').disabled=true;
+  if(st.timerInterval)clearInterval(st.timerInterval);
+  st.timerInterval=setInterval(function(){
+    if(!st.startTime)return;
+    var e=Math.floor((Date.now()-st.startTime)/1000);
+    $('timerDisplay').textContent=Math.floor(e/60)+':'+(e%60).toString().padStart(2,'0');
+    if(st.startTime&&st.totalTyped>0){
+      var m=(Date.now()-st.startTime)/60000;
+      if(m>0.01)$('wpmDisplay').textContent=Math.min(Math.round((st.correctCount/5)/m),999);
+    }
+  },200);
+}
+function hiFn(){
+  if(!st.isRunning||st.isFinished)return;
+  var val=hi.value;
+  if(val.length<st.totalTyped){
+    var diff=st.totalTyped-val.length;
+    for(var i=0;i<diff&&st.pos>0;i++){
+      st.pos--;
+      var ch=st.chars[st.pos];
+      if(ch.status==='correct')st.correctCount--;
+      else if(ch.status==='wrong')st.wrongCount--;
+      ch.status='pending';st.totalTyped--;
+    }
+    rn();us();return;
+  }
+  var nc=val.substring(st.totalTyped);
+  for(var i=0;i<nc.length;i++){
+    if(st.pos>=st.chars.length)break;
+    var e=st.chars[st.pos].char;
+    if(nc[i]===e){st.chars[st.pos].status='correct';st.correctCount++;}
+    else{st.chars[st.pos].status='wrong';st.wrongCount++;}
+    st.pos++;st.totalTyped++;
+  }
+  rn();us();
+  if(st.pos>=st.chars.length)fg(true);
+}
+function us(){
+  $('correctCount').textContent=st.correctCount;
+  $('wrongCount').textContent=st.wrongCount;
+  var p=st.chars.length>0?Math.round((st.pos/st.chars.length)*100):0;
+  $('progressFill').style.width=Math.min(p,100)+'%';
+}
+function fg(c){
+  if(st.isFinished)return;
+  st.isFinished=true;st.isRunning=false;
+  if(st.timerInterval){clearInterval(st.timerInterval);st.timerInterval=null;}
+  hi.disabled=true;
+  $('startBtn').textContent='已完成';$('startBtn').disabled=true;
+  if(!c){rn();return;}
+  rn();
+  var el=st.startTime?(Date.now()-st.startTime)/1000:0;
+  var mn=el/60;
+  var tt=st.correctCount+st.wrongCount;
+  var ac=tt>0?Math.round((st.correctCount/tt)*100):0;
+  var wp=mn>0?Math.round((st.correctCount/5)/mn):0;
+  $('resultWpm').textContent=Math.min(wp,999);
+  $('resultCorrect').textContent=st.correctCount;
+  $('resultWrong').textContent=st.wrongCount;
+  $('resultAccuracy').textContent=ac+'%';
+  var stars,msg;
+  if(ac>=98&&wp>=40){stars='*****';msg='太厉害了!你是打字高手!';}
+  else if(ac>=95&&wp>=30){stars='****';msg='非常棒!继续保持!';}
+  else if(ac>=90){stars='***';msg='不错哦,多练练会更好!';}
+  else if(ac>=80){stars='**';msg='加油,注意准确率!';}
+  else{stars='*';msg='别灰心,慢慢来,准确率第一!';}
+  $('starRating').textContent=stars;$('resultMsg').textContent=msg;
+  setTimeout(function(){$('resultOverlay').classList.add('show');},300);
+}
+function sw(){
+  if(!st.isRunning||st.isFinished)return;
+  while(st.pos<st.chars.length){
+    if(st.chars[st.pos].char===' ')break;
+    st.chars[st.pos].status='wrong';st.wrongCount++;st.pos++;st.totalTyped++;
+  }
+  if(st.pos<st.chars.length&&st.chars[st.pos].char===' '){
+    st.chars[st.pos].status='wrong';st.wrongCount++;st.pos++;st.totalTyped++;
+  }
+  hi.value=st.text.substring(0,st.pos);
+  rn();us();
+  if(st.pos>=st.chars.length)fg(true);
+}
+$('lessonSelect').addEventListener('change',function(){ld(parseInt(this.value));});
+$('startBtn').addEventListener('click',function(){if(st.isFinished)ld(st.lessonIdx);sg();});
+$('resetBtn').addEventListener('click',function(){ld(st.lessonIdx);});
+$('skipBtn').addEventListener('click',sw);
+hi.addEventListener('input',hiFn);
+hi.addEventListener('keydown',function(e){
+  if(e.key==='Tab'){e.preventDefault();sw();}
+  if((e.key==='Backspace')&&(e.ctrlKey||e.metaKey)){
+    e.preventDefault();
+    if(st.pos>0){
+      var tgt=st.pos-1;
+      while(tgt>0&&st.chars[tgt].char!==' ')tgt--;
+      if(st.chars[tgt].char===' ')tgt++;
+      for(var i=tgt;i<st.pos;i++){
+        var ch=st.chars[i];
+        if(ch.status==='correct')st.correctCount--;
+        else if(ch.status==='wrong')st.wrongCount--;
+        ch.status='pending';st.totalTyped--;
+      }
+      st.pos=tgt;
+      hi.value=st.text.substring(0,st.pos);
+      rn();us();
+    }
+  }
+});
+$('passageBox').addEventListener('click',function(){if(st.isRunning)hi.focus();});
+$('resultCloseBtn').addEventListener('click',function(){$('resultOverlay').classList.remove('show');});
+$('resultAgainBtn').addEventListener('click',function(){$('resultOverlay').classList.remove('show');ld(st.lessonIdx);});
+document.addEventListener('keydown',function(e){
+  if(e.key===' '&&!st.isRunning&&!st.isFinished&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='SELECT'){e.preventDefault();sg();}
+  if(e.key==='Escape'){$('resultOverlay').classList.remove('show');}
+  if(e.key==='F2'){e.preventDefault();ld(st.lessonIdx);}
+});
+ld(0);
+</script>
+</body>
+</html>
